@@ -1,20 +1,31 @@
-Database & Caching
+# ML Prediction API with PostgreSQL and Redis
 
-A production-oriented Machine Learning API integrating **FastAPI, PostgreSQL, and Redis** to provide prediction services with persistent storage and caching.
+A production-oriented Machine Learning Prediction API built with **FastAPI**, **PostgreSQL**, and **Redis**. This project extends a traditional ML model-serving application with persistent prediction history, caching, database integration, and automated testing.
 
 ## Overview
 
-This project extends the Machine Learning Prediction API by introducing database persistence and caching capabilities.
+This project provides a REST API for making predictions using a pre-trained Machine Learning model.
 
-It provides:
+It combines three main components:
 
-- ML model loading and prediction.
-- PostgreSQL integration for prediction history.
-- Redis integration for prediction caching.
-- RESTful API endpoints using FastAPI.
+- **FastAPI:** Handles HTTP requests and exposes prediction endpoints.
+- **PostgreSQL:** Stores prediction history and related metadata.
+- **Redis:** Caches prediction results to reduce repeated model inference.
+
+The application is containerized at the infrastructure level using Docker Compose, while the FastAPI application runs locally in the current version.
+
+## Key Features
+
+- Machine Learning inference using a pre-trained Scikit-learn model.
+- REST API built with FastAPI.
+- PostgreSQL integration using SQLAlchemy ORM.
+- Redis caching with configurable TTL.
+- Persistent prediction history.
+- Automatic database table creation.
 - Input validation using Pydantic.
+- Health-check endpoint for application dependencies.
+- Docker Compose configuration for PostgreSQL and Redis.
 - Automated testing with Pytest.
-- Docker Compose for infrastructure management.
 
 ## Architecture
 
@@ -22,75 +33,77 @@ It provides:
                   Client
                     |
                     v
-              FastAPI Server
-                    |
-             Prediction Service
-                    |
-           +--------+--------+
-           |                 |
-           v                 v
-       Redis Cache       ML Model
-           |                 |
-           |                 |
-           +--------+--------+
+               FastAPI API
                     |
                     v
-                PostgreSQL
+             Prediction Service
+                    |
+          +---------+---------+
+          |                   |
+          v                   v
+       Redis Cache         ML Model
+          |                   |
+          |                   |
+          +---------+---------+
+                    |
+                    v
+               PostgreSQL
+                    |
+                    v
+            Prediction History
 ```
 
-### Main Components
+**Prediction workflow:**
 
-| Component      | Responsibility                  |
-| -------------- | ------------------------------- |
-| FastAPI        | REST API and request handling   |
-| Scikit-learn   | Machine Learning predictions    |
-| PostgreSQL     | Persistent prediction history   |
-| SQLAlchemy     | Database ORM                    |
-| Redis          | Prediction result caching       |
-| Pydantic       | Request and response validation |
-| Pytest         | Automated testing               |
-| Docker Compose | Infrastructure management       |
+1. The client sends a prediction request containing 30 numerical features.
+2. The API validates the input.
+3. The prediction service generates a cache key.
+4. Redis is checked for an existing prediction result.
+5. If a cache hit occurs, the cached result is reused.
+6. Otherwise, the ML model generates a prediction.
+7. The result is stored in Redis.
+8. Prediction history is recorded in PostgreSQL.
+9. The API returns the prediction response.
 
-## Tech Stack
+## Technology Stack
 
-- Python 3.12
-- FastAPI
-- Scikit-learn
-- SQLAlchemy
-- PostgreSQL 17
-- Redis 7
-- Pydantic
-- Pytest
-- Docker & Docker Compose
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| FastAPI | REST API framework |
+| Scikit-learn | Machine Learning inference |
+| PostgreSQL | Relational database |
+| SQLAlchemy | Database ORM |
+| Redis | Caching |
+| Docker Compose | Infrastructure management |
+| Pydantic | Data validation |
+| Pytest | Automated testing |
+| NumPy | Numerical operations |
+| Joblib | Model loading |
 
 ## Project Structure
 
 ```text
-06-Database-and-Caching/
+ML-Prediction-API-with-PostgreSQL-and-Redis/
 │
 ├── artifacts/
 │   └── model.joblib
 │
-├── logs/
-│
 ├── src/
 │   └── database_caching/
-│       ├── __init__.py
-│       ├── config.py
-│       ├── database.py
-│       ├── models.py
-│       ├── crud.py
-│       ├── cache.py
-│       │
 │       ├── api/
-│       │   ├── __init__.py
 │       │   ├── routes.py
 │       │   └── schemas.py
 │       │
-│       └── services/
-│           ├── __init__.py
-│           ├── model_loader.py
-│           └── prediction_service.py
+│       ├── services/
+│       │   ├── model_loader.py
+│       │   └── prediction_service.py
+│       │
+│       ├── cache.py
+│       ├── config.py
+│       ├── crud.py
+│       ├── database.py
+│       └── models.py
 │
 ├── tests/
 │   ├── test_api.py
@@ -101,7 +114,6 @@ It provides:
 │   ├── test_prediction_service.py
 │   └── test_schemas.py
 │
-├── .env
 ├── .env.example
 ├── .gitignore
 ├── docker-compose.yml
@@ -116,99 +128,102 @@ Make sure the following tools are installed:
 
 - Python 3.12+
 - Docker Desktop
-- Docker Compose
 - Git
+- A Python virtual environment
 
-## Installation & Setup
+## Installation
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone <repository-url>
-cd 06-Database-and-Caching
+cd ML-Prediction-API-with-PostgreSQL-and-Redis
 ```
 
-### 2. Create a Virtual Environment
+### 2. Create and activate a virtual environment
 
-```bash
-python -m venv myaivenv
-```
-
-Activate it on Windows:
+Windows PowerShell:
 
 ```powershell
-.\myaivenv\Scripts\Activate.ps1
+python -m venv .venv
+.venv\Scripts\Activate.ps1
 ```
 
-### 3. Install Dependencies
+### 3. Install dependencies
 
-```bash
+```powershell
+python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-### 4. Configure Environment Variables
+### 4. Configure environment variables
 
-Create a `.env` file based on `.env.example`.
+Create a `.env` file based on `.env.example`:
 
-```env
-DATABASE_URL=postgresql+psycopg://ai_user:ai_password@localhost:15432/prediction_db
-
-REDIS_URL=redis://localhost:16379/0
-
-CACHE_TTL=300
+```powershell
+Copy-Item .env.example .env
 ```
 
-### 5. Prepare the ML Model
+Update the PostgreSQL password and ensure that `POSTGRES_PASSWORD` and the credentials inside `DATABASE_URL` match.
 
-Place the trained model at:
+Never commit your actual `.env` file.
 
-```text
-artifacts/model.joblib
-```
+## Running the Infrastructure
 
-The model artifact is required for prediction functionality.
+Start PostgreSQL and Redis:
 
-### 6. Start Infrastructure Services
-
-Make sure Docker Desktop is running.
-
-```bash
+```powershell
 docker compose up -d
 ```
 
-This starts:
+Check container status:
 
-- PostgreSQL 17
-- Redis 7
-
-Check service status:
-
-```bash
+```powershell
 docker compose ps
 ```
 
-### 7. Run the API
+Both services should report a healthy status.
 
-```bash
+### Default Ports
+
+| Service | Host Port | Container Port |
+|---|---:|---:|
+| PostgreSQL | 15432 | 5432 |
+| Redis | 16379 | 6379 |
+
+## Running the API
+
+Start the FastAPI application:
+
+```powershell
 python -m uvicorn main:app --reload --host 127.0.0.1 --port 8500
 ```
 
-API documentation:
+The API will be available at:
 
-- Swagger UI: http://127.0.0.1:8500/docs
-- Health Check: http://127.0.0.1:8500/health
+```text
+http://127.0.0.1:8500
+```
+
+Interactive API documentation:
+
+```text
+http://127.0.0.1:8500/docs
+```
 
 ## API Endpoints
 
-### 1. Health Check
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Checks application and dependency health |
+| POST | `/predict` | Generates an ML prediction |
+| GET | `/predictions` | Retrieves prediction history |
 
-`GET /health`
+### Health Check
 
-Checks the availability of:
-
-- ML Model
-- PostgreSQL
-- Redis
+```http
+GET /health
+```
 
 Example response:
 
@@ -221,127 +236,134 @@ Example response:
 }
 ```
 
-### 2. Prediction
+### Make a Prediction
 
-`POST /predict`
+```http
+POST /predict
+```
 
-Accepts exactly 30 numerical features and returns a prediction.
-
-Example request:
+Request body:
 
 ```json
 {
-  "features": [0.0, 0.0, 0.0]
+  "features": [
+    17.99, 10.38, 122.8, 1001.0, 0.1184,
+    0.2776, 0.3001, 0.1471, 0.2419, 0.07871
+  ]
 }
 ```
 
-The example above is illustrative; a valid request must contain exactly 30 features.
+**Important:** The API requires exactly 30 numerical features. The shortened JSON above is illustrative only and is not a valid request. Use the Swagger documentation to provide all 30 features.
 
-The response includes:
+Example response structure:
 
-- Prediction label
-- Prediction value
-- Class probabilities
-- Request ID
-- Database history ID
-- Cache status
+```json
+{
+  "request_id": "unique-request-id",
+  "history_id": 1,
+  "prediction": "Malignant",
+  "prediction_value": 0,
+  "probability": 0.99,
+  "probabilities": {
+    "malignant": 0.99,
+    "benign": 0.01
+  },
+  "cached": false
+}
+```
 
-### 3. Prediction History
+The numerical values above are illustrative.
 
-`GET /predictions`
+### Prediction History
 
-Returns previously stored prediction records from PostgreSQL.
+```http
+GET /predictions
+```
+
+Returns previously recorded predictions from PostgreSQL.
+
+## Database Design
+
+The application uses a `prediction_history` table.
+
+| Column | Type | Description |
+|---|---|---|
+| id | Integer | Primary key |
+| request_id | String | Unique request identifier |
+| prediction | String | Predicted class |
+| probability | Float | Prediction confidence |
+| created_at | DateTime | Prediction timestamp |
 
 ## Caching Strategy
 
 Redis is used to cache prediction results.
 
 - Cache keys are generated using SHA-256.
-- Input features are normalized before key generation.
-- Cache entries have a configurable TTL.
-- Cache hits avoid repeated model inference.
-- Every prediction request is independently recorded in PostgreSQL.
+- Identical feature inputs reuse cached inference results.
+- Cache expiration is configurable through `CACHE_TTL`.
+- Prediction history is recorded in PostgreSQL for every successful request, including cache hits.
 
-Default cache TTL:
+Default cache TTL: **300 seconds**.
 
-```env
-CACHE_TTL=300
-```
-
-## Database
-
-PostgreSQL stores prediction history.
-
-Each record contains:
-
-- `id`
-- `request_id`
-- `prediction`
-- `probability`
-- `created_at`
-
-SQLAlchemy handles database operations through the ORM.
-
-## Testing
+## Running Tests
 
 Run the complete test suite:
 
-```bash
+```powershell
 python -m pytest -v
 ```
 
-Run a specific test module:
-
-```bash
-python -m pytest tests/test_api.py -v
-```
-
-The project currently includes **33 automated tests** covering:
+The project currently includes **35 automated tests** covering:
 
 - API endpoints
-- Database operations
-- CRUD functionality
-- Redis caching
+- Redis operations
+- Database CRUD operations
+- Database session management
 - Model loading
 - Prediction service
-- Pydantic schemas
+- Input and response schemas
 
-## Shutdown
+Latest verified result: **35/35 tests passed**.
 
-Stop the API server using:
+## Shutting Down
 
-```text
-CTRL + C
-```
+Stop the containers:
 
-Stop Docker services:
-
-```bash
+```powershell
 docker compose down
 ```
 
-To remove Docker volumes and their persisted data:
+To remove containers and their persistent volumes:
 
-```bash
+```powershell
 docker compose down -v
 ```
 
-**Warning:** The last command deletes the persisted PostgreSQL data.
+**Warning:** The second command permanently deletes the PostgreSQL and Redis data stored in their Docker volumes.
 
 ## Project Goals
 
-This project demonstrates practical AI Engineering concepts:
+This project demonstrates practical AI Engineering concepts beyond model training, including:
 
-- Integrating Machine Learning models into backend services.
-- Designing persistent storage for ML applications.
-- Implementing caching to reduce repeated computation.
-- Building modular and testable application architecture.
-- Managing infrastructure using Docker Compose.
+- Building an ML inference service.
+- Designing modular backend architecture.
+- Integrating relational databases.
+- Implementing caching strategies.
+- Managing infrastructure with Docker Compose.
+- Validating application behavior through automated tests.
 
----
+## Future Improvements
 
-**Project:** Real World AI Engineering
+Potential extensions include:
 
-**Module:** 06 – Database & Caching
+- Dockerizing the FastAPI application.
+- Production-grade configuration management.
+- Structured logging and monitoring.
+- API authentication and authorization.
+- Database migrations with Alembic.
+- CI/CD automation.
+- Deployment to a cloud environment.
 
-**Status:** Development Completed – Final Review
+## License
+
+This project is intended for educational and portfolio purposes. Add a suitable open-source license before allowing reuse or redistribution.
