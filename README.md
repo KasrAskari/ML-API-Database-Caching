@@ -1,5 +1,4 @@
-
-# Project 06 – Database & Caching
+Database & Caching
 
 A production-oriented Machine Learning API integrating **FastAPI, PostgreSQL, and Redis** to provide prediction services with persistent storage and caching.
 
