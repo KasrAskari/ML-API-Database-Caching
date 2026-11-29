@@ -366,4 +366,5 @@ Potential extensions include:
 
 ## License
 
-This project is intended for educational and portfolio purposes. Add a suitable open-source license before allowing reuse or redistribution.
+This project is licensed under the [MIT License](LICENSE).
+You are free to use, modify, and distribute this software, subject to the terms and conditions of the MIT License.
