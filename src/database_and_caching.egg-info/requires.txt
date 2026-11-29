@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg[binary]
+redis
+python-dotenv
+pydantic
+scikit-learn
+pandas
+numpy
+joblib
+
+[dev]
+pytest
+httpx
